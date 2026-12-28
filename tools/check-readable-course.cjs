@@ -45,12 +45,16 @@ async function run(){
   await page.locator('#chapterSearch').fill('reliability');assert.equal(await page.locator('.lesson:visible').count(),1);
   await page.locator('#chapterSearch').fill('no-match-qa');assert.equal(await page.locator('.lesson:visible').count(),0);assert.match(await page.locator('#chapterSearchStatus').innerText(),/No matching/);
   await page.locator('#chapterSearch').fill('');
+  assert.equal(await page.locator('.lesson:visible').count(),10);
+  assert.equal(await page.locator('.review-check').count(),9);
+  assert.match(await page.locator('#chapterSearchStatus').innerText(),/9 core chapters.*Chapter 8/);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   if(viewport.width===390){await page.locator('#navToggle').click();assert(await page.locator('#courseNav').isVisible());await page.locator('#navToggle').click();}
   if(viewport.width===1440||viewport.width===390)await page.screenshot({path:out+'/hub-'+viewport.width+'.png',fullPage:viewport.width===390});
   await page.goto(base+'nelc-alignment.html');
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   assert.equal(await page.locator('.national-chapter').count(),9);
+  assert.equal(await page.locator('.national-chapter th[scope="row"]').count(),45);
   assert(!/[\u0600-\u06ff]/.test(await page.locator('body').innerText()),'Arabic remains in the English alignment page');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'alignment page horizontal overflow');
   if(viewport.width===1440||viewport.width===390)await page.screenshot({path:out+'/national-page-'+viewport.width+'.png',fullPage:viewport.width===390});
