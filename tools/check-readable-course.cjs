@@ -8,7 +8,7 @@ const results={base,slides:0,sections:0,assignments:[],errors:[],overflow:[],che
 async function run(){
  const browser=await chromium.launch();
  for(const viewport of [{width:1440,height:900},{width:1366,height:768},{width:1024,height:768},{width:390,height:844},{width:320,height:740}]){
-  const context=await browser.newContext({viewport,acceptDownloads:true});const page=await context.newPage();
+  const context=await browser.newContext({viewport,acceptDownloads:true});const page=await context.newPage();page.setDefaultTimeout(8000);
   await context.route('**/*.supabase.co/**',r=>r.abort());
   page.on('pageerror',e=>results.errors.push({kind:'javascript',error:e.message}));
   await page.goto(base+'iscarb.html');
@@ -38,7 +38,27 @@ async function run(){
       assert(await page.locator('#chapter-main img').evaluateAll(a=>a.every(im=>im.complete&&im.naturalWidth>0)),'broken image');
       if(data.slides[i].figure&&!data.slides[i].figure.endsWith('.svg'))assert.equal(await page.locator('.source-vector-panel').count(),1,'original-source vector missing');
       if(viewport.width>1000){
-       const problem=await page.evaluate(()=>{const root=document.querySelector('.lecture-section:not([hidden])')||document.querySelector('#chapter-main');const edge=document.querySelector('.footerbar').getBoundingClientRect().top;if(document.querySelector('#chapter-main')?.classList.contains('dense'))return [];/* dense slides (full source lists, transfer case, second question) scroll inside the stage by design */return root?[...root.querySelectorAll('p,li,td,th,img')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>edge-2}).map(e=>e.textContent.slice(0,60)):[];});
+       const problem=await page.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        const main=document.querySelector('#chapter-main'),root=main.querySelector('.lecture-section:not([hidden])')||main;
+        const edge=document.querySelector('.footerbar').getBoundingClientRect().top,issues=[];
+        for(const el of root.querySelectorAll('h1,p,li,td,th,img,textarea,button')){
+         const r=el.getBoundingClientRect();
+         if(!r.width||!r.height||r.bottom<=edge+2)continue;
+         // Don't exempt dense slides. Prove reachability using just their scrollable containers.
+         const positions=[];
+         for(let a=el.parentElement;main.contains(a);a=a.parentElement){
+          if(!/^(auto|scroll)$/.test(getComputedStyle(a).overflowY)||a.scrollHeight<=a.clientHeight)continue;
+          positions.push([a,a.scrollTop]);
+          a.scrollTop+=Math.max(0,el.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom+3);
+         }
+         const rect=el.getBoundingClientRect();
+         if(rect.bottom>edge+2||rect.bottom<=main.getBoundingClientRect().top)issues.push(el.outerHTML.slice(0,90));
+         for(const [a,y] of positions)a.scrollTop=y;
+        }
+        return issues;
+       });
        const cardOverflow=await page.locator('.map-step').evaluateAll(cards=>cards.filter(c=>c.scrollHeight>c.clientHeight+3).map(c=>c.innerText.slice(0,60)));problem.push(...cardOverflow.map(x=>'Map card overflow: '+x));
        if(problem.length){results.overflow.push({chapter:chapter.chapter,slide:data.slides[i].id,section:j,viewport,problem});if(results.overflow.length<15)await page.screenshot({path:out+`/overflow-${chapter.chapter}-${i}-${j}-${viewport.width}.png`});}
       }
@@ -72,7 +92,7 @@ async function run(){
      const before=await page.locator('.counter').innerText();await page.locator('#nextBtn').click();assert.notEqual(await page.locator('.counter').innerText(),before);
      await page.locator('#viewBtn').click();assert.equal(await page.locator('.lecture-section[hidden]').count(),0);await page.locator('#viewBtn').click();
      await page.evaluate(()=>iscarb.open('RULES'));assert.equal(await page.locator('[data-rule]').count(),20);await page.locator('#modal-close').click();
-     for(const st of data.stations){await page.evaluate(no=>iscarb.startStation(no),st.no);await page.locator('#hintBtn').click();assert.match(await page.locator('#coach').innerText(),/Authored hint/);await page.locator('[data-field]').first().fill('QA-only reasoning and a proposed evidence check.');await page.locator('#timer-start').click();await page.waitForTimeout(1100);assert.notEqual(await page.locator('#timer-output').innerText(),'03:00');await page.locator('#timer-start').click();await page.locator('#station-back').click();}
+     for(const st of data.stations){await page.evaluate(no=>iscarb.startStation(no),st.no);await page.locator('#hintBtn').click();assert.match(await page.locator('#coach').innerText(),/Authored hint/);await page.locator('[data-field]').first().fill('QA-only reasoning and a proposed evidence check.');const clock=page.locator('#timer-output'),initial=await clock.innerText();await page.locator('#timer-start').click();await page.waitForFunction(t=>document.querySelector('#timer-output').textContent<t,initial,{timeout:4000});await page.locator('#timer-start').click();await page.locator('#station-back').click();}
      await page.evaluate(()=>iscarb.open('CARD'));await page.locator('[data-field="claim"]').fill('QA-only persistent claim.');await page.reload();await page.evaluate(()=>iscarb.open('CARD'));assert.equal(await page.locator('[data-field="claim"]').inputValue(),'QA-only persistent claim.');
      const dl=page.waitForEvent('download');await page.locator('[data-export="json"]').click();const download=await dl;await download.saveAs(out+`/qa-card-${chapter.chapter}.json`);
      await page.locator('#modal-close').click();

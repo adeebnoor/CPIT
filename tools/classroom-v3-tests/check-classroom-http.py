@@ -67,7 +67,28 @@ async def main():
         assert await img.count()==1,f'CH{ch} {s["id"]}: vector source figure missing'
         box=await img.bounding_box();assert box and max(box['width'],box['height'])>=260,f'CH{ch} {s["id"]}: SVG source figure too small {box}'
         figure_checks.append({'chapter':ch,'slide':s['id'],'mode':'original-svg','width':round(box['width']),'height':round(box['height'])})
-      bad=await page.evaluate('''()=>{const f=document.querySelector('.footerbar').getBoundingClientRect();return [...document.querySelectorAll('#chapter-main h1,#chapter-main p,#chapter-main li,#chapter-main td,#chapter-main th,#chapter-main img')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.left< -2||r.right>innerWidth+2||(innerWidth>1000&&r.bottom>f.top+2));}).map(e=>e.textContent.slice(0,90));}''')
+      # Wait for fitText, including its image-dependent scaling. Long slides may
+      # scroll, but the bottom of every item must be reachable above navigation.
+      bad=await page.evaluate('''async()=>{await document.fonts.ready;
+       await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+       const main=document.querySelector('#chapter-main'),footer=document.querySelector('.footerbar');
+       const top=main.getBoundingClientRect().top,edge=footer.getBoundingClientRect().top;
+       const issues=[],moved=new Map();
+       for(const el of main.querySelectorAll('h1,p,li,td,th,img,textarea,button')){
+        let r=el.getBoundingClientRect(); if(!r.width||!r.height)continue;
+        if(r.left < -2 || r.right>innerWidth+2){issues.push('width: '+el.outerHTML.slice(0,95));continue;}
+        if(innerWidth<=1000||r.bottom<=edge+2)continue;
+        for(let a=el.parentElement;main.contains(a);a=a.parentElement){
+         if(!/^(auto|scroll)$/.test(getComputedStyle(a).overflowY)||a.scrollHeight<=a.clientHeight)continue;
+         moved.set(a,a.scrollTop);
+         a.scrollTop+=Math.max(0,el.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom+3);
+        }
+        r=el.getBoundingClientRect();
+        if(r.bottom>edge+2||r.bottom<=top)issues.push('unreachable: '+el.outerHTML.slice(0,95));
+        for(const [a,y] of moved)a.scrollTop=y;
+        moved.clear();
+       }
+       return issues;}''')
       assert not bad,f'Layout CH{ch} {s["id"]} {viewport}: {bad}'
       assert await page.locator('#chapter-main img').evaluate_all('(a)=>a.every(i=>i.complete&&i.naturalWidth>0)')
       checked+=1
@@ -80,13 +101,19 @@ async def main():
        await page.locator('#stationBtn').click();await page.locator('#hintBtn').click()
        assert st['hint'] in await page.locator('#coach').inner_text()
        for k in st['fields']:await page.locator(f'[data-field="{k}"]').fill(f'QA CH{ch} station {st["no"]} {k}: bounded evidence, not student work.')
+       seconds=st.get('seconds') or 180
+       initial=f'{seconds//60:02d}:{seconds%60:02d}'
+       timer=page.locator('#timer-output')
+       assert await timer.inner_text()==initial
        await page.locator('#timer-start').click()
-       await page.wait_for_function("document.querySelector('#timer-output')?.textContent !== '03:00'",timeout=4000)
-       assert await page.locator('#timer-output').inner_text()!='03:00',f'CH{ch} station {st["no"]}: timer did not advance'
-       await page.locator('#timer-start').click();t=await page.locator('#timer-output').inner_text();await page.wait_for_timeout(400)
-       assert await page.locator('#timer-output').inner_text()==t,f'CH{ch} station {st["no"]}: paused timer changed'
+       await page.wait_for_function("start=>document.querySelector('#timer-output').textContent !==start",arg=initial,timeout=4000)
+       await page.locator('#timer-start').click()
+       t=await timer.inner_text()
+       assert t<initial
+       await page.wait_for_timeout(1100)
+       assert await timer.inner_text()==t,f'CH{ch} station {st["no"]}: paused timer changed'
        await page.locator('#timer-reset').click()
-       await page.wait_for_function("document.querySelector('#timer-output')?.textContent === '03:00'",timeout=2000)
+       assert await timer.inner_text()==initial
        await page.locator('#station-back').click()
       await page.evaluate('iscarb.open("CARD")');claim=await page.locator('[data-field="claim"]').input_value()
       await page.reload(wait_until='networkidle');await page.evaluate('iscarb.open("CARD")');assert await page.locator('[data-field="claim"]').input_value()==claim
@@ -164,7 +191,37 @@ async def main():
       await page.locator('#labCases').fill(starter)
       record=await run_build()
       assert 'Course checks:' in record,record
-    await page.evaluate('commit()');await page.wait_for_timeout(300)
+     # Keep the starter deliberately incomplete. These small QA examples exercise
+     # coverage and change detection without supplying a student solution.
+     ch=c['chapter']
+     if ch==16:
+      starter=starter.replace('return component.reserve(room_id, minutes)   # CHANGE ME: today the adapter forwards unchanged','return component.reserve(room_id, minutes * 60)')
+     probes={
+      12:['not occurs(revised, set())','cut_sets(current)'],
+      13:['can_read({"id":"s1","role":"student","groups":[]},{"id":"p1","owner":"s1","group":"G1"})','callable(can_read)'],
+      14:['callable(reconcile)','reconcile({}, []) == ({}, [])'],
+      15:['fit("A", "booking") == "met"','fit("B", "recurring") == "gap"'],
+      16:['reserve_minutes(FakeComponent(),"R",4)["end"] == 240','reserve_minutes(FakeComponent(),"R",2)["end"] == 120'],
+      17:['BookingService({}).reserve("q","u","e")','BookingService({}).reserve("r","v","e")'],
+      20:['display_state({"available":True,"updated":6},7)=="live"','display_state({"available":True,"updated":8},8)=="live"']
+     }
+     tests=''.join(f'\ndef test_qa_{i}():\n    assert {test}\n' for i,test in enumerate(probes[ch]))
+     await page.locator('#labCases').fill(starter+tests)
+     record=await run_build()
+     assert 'Course checks:' in record and re.search(r'^Run [2-9] on this device',record,re.M),record
+     await page.locator('#coverageNote').fill('QA: the additional test covers a second input, but does not establish behavior for malformed data.')
+     if await page.locator('#theirRun').count():
+      await page.locator('#theirRun').click()
+      await page.wait_for_function("!document.querySelector('#theirRun').disabled",timeout=145000)
+      assert 'THEIR CHANGE · run 3' in await page.locator('#labEvidence').input_value(),await page.locator('#theirStatus').inner_text()
+      await page.locator('#theirGreen').select_option(index=1)
+      await page.locator('#theirCorrect').select_option(index=2)
+      await page.locator('#theirNote').fill('QA: compare the new shared result against the contract separately from the earlier local tests.')
+    assert not requests,'Evidence revealed before commitment'
+    issue=await page.evaluate('valA()')
+    assert not issue,issue
+    await page.evaluate('commit()')
+    await page.locator('#partB').wait_for(state='visible',timeout=10000)
     assert len(requests)==1,requests
     assert await page.locator('#fit').evaluate('(e)=>e.readOnly')
     assert await page.locator('#partB').is_visible()
