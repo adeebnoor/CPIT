@@ -13,6 +13,7 @@ PUB=json.loads((ROOT/'curriculum/publication.json').read_text())
 FIDELITY=json.loads((ROOT/'curriculum/iscarb-paper-fidelity.json').read_text())
 BASE=os.environ.get('COURSE_BASE_URL','http://127.0.0.1:8765/').rstrip('/')+'/'
 OUT=Path(os.environ.get('COURSE_TEST_OUTPUT','test-results/classroom-v3'));OUT.mkdir(parents=True,exist_ok=True)
+REACHABILITY=(ROOT/"tools/slide-reachability.js").read_text()
 CHS=[x['chapter'] for x in PUB['lectures']]
 async def main():
  errors=[]; checked=0; records=[]; interactions=[]; figure_checks=[]
@@ -69,26 +70,7 @@ async def main():
         figure_checks.append({'chapter':ch,'slide':s['id'],'mode':'original-svg','width':round(box['width']),'height':round(box['height'])})
       # Wait for fitText, including its image-dependent scaling. Long slides may
       # scroll, but the bottom of every item must be reachable above navigation.
-      bad=await page.evaluate('''async()=>{await document.fonts.ready;
-       await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-       const main=document.querySelector('#chapter-main'),footer=document.querySelector('.footerbar');
-       const top=main.getBoundingClientRect().top,edge=footer.getBoundingClientRect().top;
-       const issues=[],moved=new Map();
-       for(const el of main.querySelectorAll('h1,p,li,td,th,img,textarea,button')){
-        let r=el.getBoundingClientRect(); if(!r.width||!r.height)continue;
-        if(r.left < -2 || r.right>innerWidth+2){issues.push('width: '+el.outerHTML.slice(0,95));continue;}
-        if(innerWidth<=1000||r.bottom<=edge+2)continue;
-        for(let a=el.parentElement;main.contains(a);a=a.parentElement){
-         if(!/^(auto|scroll)$/.test(getComputedStyle(a).overflowY)||a.scrollHeight<=a.clientHeight)continue;
-         moved.set(a,a.scrollTop);
-         a.scrollTop+=Math.max(0,el.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom+3);
-        }
-        r=el.getBoundingClientRect();
-        if(r.bottom>edge+2||r.bottom<=top)issues.push('unreachable: '+el.outerHTML.slice(0,95));
-        for(const [a,y] of moved)a.scrollTop=y;
-        moved.clear();
-       }
-       return issues;}''')
+      bad=await page.evaluate(REACHABILITY,'h1,p,li,td,th,img,textarea,button')
       assert not bad,f'Layout CH{ch} {s["id"]} {viewport}: {bad}'
       assert await page.locator('#chapter-main img').evaluate_all('(a)=>a.every(i=>i.complete&&i.naturalWidth>0)')
       checked+=1

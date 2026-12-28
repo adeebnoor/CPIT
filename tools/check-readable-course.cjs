@@ -5,8 +5,37 @@ const base=process.env.COURSE_BASE_URL||'http://127.0.0.1:8765/';
 const pub=JSON.parse(fs.readFileSync('curriculum/publication.json','utf8'));
 const out='test-results/readable';fs.mkdirSync(out,{recursive:true});
 const results={base,slides:0,sections:0,assignments:[],errors:[],overflow:[],checks:[]};
+const reachability=fs.readFileSync(path.join(__dirname,'slide-reachability.js'),'utf8');
 async function run(){
  const browser=await chromium.launch();
+ // Exercise the bilingual practice link using a disposable context and no remote posts.
+ {
+  const context=await browser.newContext({viewport:{width:390,height:844}});
+  const page=await context.newPage();
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.route('**/*',r=>r.request().method()==='GET'&&r.request().url().startsWith(base)?r.continue():r.abort());
+  await page.goto(base+'midterm-practice.html');
+  await page.locator('#startBtn').click();
+  assert.equal(await page.locator('#paper fieldset.q').count(),26);
+  await page.locator('#q1 input').first().check();
+  await page.reload();await page.locator('#resumeBtn').click();
+  assert.equal(await page.locator('#q1 input:checked').count(),1);
+  await page.locator('#submitBtn').click();
+  await page.locator('#confirmNo').click();
+  assert(await page.locator('#results').isHidden());
+  await page.locator('#submitBtn').click();
+  await page.locator('#confirmYes').click();
+  assert.match(await page.locator('#results .score .big').innerText(),/^[01] \/ 30$/);
+  const feedback=page.locator('#paper .fb:visible');
+  assert.equal(await feedback.count(),30);
+  assert(await feedback.evaluateAll(items=>items.every(e=>/[A-Za-z]/.test(e.innerText)&&/[\u0600-\u06ff]/.test(e.innerText))));
+  await page.locator('#againBtn').click();
+  assert.equal(await page.locator('#paper input:checked').count(),0);
+  assert.equal(await feedback.count(),0);assert.deepEqual(errors,[]);
+  await context.close();
+  console.log('PASS mobile bilingual practice: start, resume, cancel, local scoring, feedback and retry');
+ }
  for(const viewport of [{width:1440,height:900},{width:1366,height:768},{width:1024,height:768},{width:390,height:844},{width:320,height:740}]){
   const context=await browser.newContext({viewport,acceptDownloads:true});const page=await context.newPage();page.setDefaultTimeout(8000);
   await context.route('**/*.supabase.co/**',r=>r.abort());
@@ -38,27 +67,7 @@ async function run(){
       assert(await page.locator('#chapter-main img').evaluateAll(a=>a.every(im=>im.complete&&im.naturalWidth>0)),'broken image');
       if(data.slides[i].figure&&!data.slides[i].figure.endsWith('.svg'))assert.equal(await page.locator('.source-vector-panel').count(),1,'original-source vector missing');
       if(viewport.width>1000){
-       const problem=await page.evaluate(async()=>{
-        await document.fonts.ready;
-        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-        const main=document.querySelector('#chapter-main'),root=main.querySelector('.lecture-section:not([hidden])')||main;
-        const edge=document.querySelector('.footerbar').getBoundingClientRect().top,issues=[];
-        for(const el of root.querySelectorAll('h1,p,li,td,th,img,textarea,button')){
-         const r=el.getBoundingClientRect();
-         if(!r.width||!r.height||r.bottom<=edge+2)continue;
-         // Don't exempt dense slides. Prove reachability using just their scrollable containers.
-         const positions=[];
-         for(let a=el.parentElement;main.contains(a);a=a.parentElement){
-          if(!/^(auto|scroll)$/.test(getComputedStyle(a).overflowY)||a.scrollHeight<=a.clientHeight)continue;
-          positions.push([a,a.scrollTop]);
-          a.scrollTop+=Math.max(0,el.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom+3);
-         }
-         const rect=el.getBoundingClientRect();
-         if(rect.bottom>edge+2||rect.bottom<=main.getBoundingClientRect().top)issues.push(el.outerHTML.slice(0,90));
-         for(const [a,y] of positions)a.scrollTop=y;
-        }
-        return issues;
-       });
+       const problem=await page.evaluate('('+reachability+')("h1,p,li,td,th,img,textarea,button")');
        const cardOverflow=await page.locator('.map-step').evaluateAll(cards=>cards.filter(c=>c.scrollHeight>c.clientHeight+3).map(c=>c.innerText.slice(0,60)));problem.push(...cardOverflow.map(x=>'Map card overflow: '+x));
        if(problem.length){results.overflow.push({chapter:chapter.chapter,slide:data.slides[i].id,section:j,viewport,problem});if(results.overflow.length<15)await page.screenshot({path:out+`/overflow-${chapter.chapter}-${i}-${j}-${viewport.width}.png`});}
       }

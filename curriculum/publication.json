@@ -1705,7 +1705,7 @@
   ],
   "delivery": "Local, integrity-checked shared runtime and on-demand source assets; offline chapter ZIPs preserve the same folder structure.",
   "delivery_asset_sha256": {
-    "lectures/iscarb/runtime/classroom-v3.js": "4971de8f381592e7f1988bbb83fc7930f166e844decca43948779134e10a111c",
+    "lectures/iscarb/runtime/classroom-v3.js": "7d8f3338cc1dfe4896c89d3445349c27c3db8a227ed0a29c043122b3f49b6c82",
     "lectures/iscarb/runtime/classroom-v3.css": "0354cadc6a29a93f658f9af466fc35be45490599903052053f8f25056285163f",
     "lectures/iscarb/assets/v3/ch14-cyberplan-combined.jpg": "24569c89e9f240063fd99e3293bda2dbbb1c5d114dbd792bea68e0bd120eaeb2",
     "lectures/iscarb/assets/v3/genai-banner.jpg": "384fa4180722fd7ffa0d096d1993e49e2afc0ab316f598eb9eb404201d9d2e02",
@@ -1926,7 +1926,7 @@
     "lectures/iscarb/runtime/national-alignment.css": "f3443894d0802a4c19b7511020d62e9b053fbe097a175529e17d7ff32f2cd6ef",
     "lectures/iscarb/sources/NELC-AI-Learning-Design-v1-2026.pdf": "bdf792d796f039a6475beb417ed1e2c19ddeaba544946ed95a7a241e4113e8f8",
     "lectures/iscarb/runtime/story-v3.js": "cda2ba15a7a556d0c4fc108f147d35c8d0d2af382febe6c8b4c60f6f837f6420",
-    "lectures/iscarb/runtime/stage-v4.css": "2089f017c55eb7024049bfe23a1d3abbf5df177b4b09a057fb94235c608549c0",
+    "lectures/iscarb/runtime/stage-v4.css": "f4b23903b3c69166af036b8f97260a157ee27b13fe6af296edf309fbe8afde77",
     "lectures/iscarb/runtime/labs.js": "e79727cbd866ed277b86a69a011bd0d8f2b0e91b04c1e97d69568ff1833e5a34",
     "lectures/iscarb/assets/source-vectors/ch12-teaching-faulttree-and-or.svg": "9034bf9db2ed23e03405ec5c11aa23eb27599cbf6dff8dd4a506226018d2cb59",
     "lectures/iscarb/assets/story/ch12-aircraft-trim.svg": "b73520664e6ccbed10492ee07ad40c795cb8194fe1e4fcaf44502f6eef715487",

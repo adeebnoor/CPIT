@@ -571,10 +571,22 @@ html[data-stage="v4"] .ai-cta{border-color:var(--rule)!important;background:var(
     scrollbar-width:thin;
     scroll-padding-block:12px;
   }
-  body.single-canvas #app #chapter-main.single-canvas-slide > .body-grid {
-    min-height:min(240px,35vh);
+  body.single-canvas #app #chapter-main.single-canvas-slide > .body-grid,
+  body.single-canvas #app #chapter-main.end-page > .end-hero {
     overflow-y:auto;
     scrollbar-width:thin;
-    align-items:safe center;
+  }
+  body.single-canvas #app #chapter-main.end-page {
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  body.single-canvas #app #chapter-main.end-page .end-copy > .actions {
+    align-self:start;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  body.single-canvas #app #chapter-main.end-page .actions > * {
+    min-height:36px;
+    white-space:normal;
+    padding:6px 10px;
   }
 }

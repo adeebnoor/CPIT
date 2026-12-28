@@ -113,6 +113,8 @@ jobs:
       - name: Wait for exact published story-led bytes
         run: |
           mkdir -p test-results/story-v2
+          # Use the same package contents as Pages, including the latest runtime.
+          python tools/prepare_readable_release.py
           python tools/audit_classroom.py
           python - <<'PY'
           import json,pathlib,hashlib,urllib.request,time

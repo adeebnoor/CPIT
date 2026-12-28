@@ -238,7 +238,7 @@ function nationalSlide(n){
  $('#live').textContent=title;
  history.replaceState(null,'','#NATIONAL-'+(isReady?'JAHEZIAH':'NELC'));
 }
-function render(){nationalIndex=null;clearInterval(thinkTimer);thinkTimer=null;const s=D.slides[index],stop=D.stations.find(x=>x.at===s.id);$('#chapter-main').style.removeProperty('--cf');$('#chapter-main').className='chapter-main'+(s.fullTable?' full-table':'')+(s.skin?' skin-'+String(s.skin).replace(/[^a-z0-9-]/gi,''):'');$('#chapter-main').dataset.act=String((actOf(s)?.i??-1)+1);
+function render(){document.getElementById('chapter-main').scrollTop=0;nationalIndex=null;clearInterval(thinkTimer);thinkTimer=null;const s=D.slides[index],stop=D.stations.find(x=>x.at===s.id);$('#chapter-main').style.removeProperty('--cf');$('#chapter-main').className='chapter-main'+(s.fullTable?' full-table':'')+(s.skin?' skin-'+String(s.skin).replace(/[^a-z0-9-]/gi,''):'');$('#chapter-main').dataset.act=String((actOf(s)?.i??-1)+1);
 $('#chapter-main').innerHTML=`<div class="heading"><div><p class="ey">${esc(stationMode?'CLASSROOM STATION':s.phase||'LEARN')} · CHAPTER ${D.chapter}</p><h1>${esc(s.id==='TITLE'?(STORY?STORY.episode:'A decision you can explain'):s.id==='MAP'?'Chapter mind map':s.id==='START'?(STORY?'The case file':'The story we will solve'):s.id==='END'?(STORY?'Episode close · readiness':'Readiness & next step'):s.title)}</h1></div>${tierChip(s)}<span class="counter" title="The slide you are on">Slide ${index+1} of ${D.slides.length}</span>${paceChip()}</div>`;
 if(s.added){const ey=$('#chapter-main .heading .ey');if(ey)ey.textContent+=addedTag(s);}
 if(stationMode&&stop){renderStation(stop);updateNav();return;}

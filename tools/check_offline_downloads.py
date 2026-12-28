@@ -35,6 +35,7 @@ async def offline_check(browser, archive, chapter, folder):
                     'lectures/iscarb/runtime/classroom-v3.css',
                     'lectures/iscarb/runtime/classroom-v3.js',
                     'lectures/iscarb/runtime/readable.css',
+                    'lectures/iscarb/runtime/stage-v4.css',
                     'lectures/iscarb/runtime/assignment-readable.css']
         for name in reviewed:
             assert z.read(name) == (ROOT / name).read_bytes(), f'CH{chapter}: ZIP member drifted from reviewed source: {name}'

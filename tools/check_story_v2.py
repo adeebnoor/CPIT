@@ -44,9 +44,9 @@ def static_audit(root,pub):
         report.append({'chapter':ch,'count':20,'opening':ids[:3],'closing':ids[-1],'duplicate_adjacent':duplicates})
     return report
 
+REACHABILITY=Path(__file__).with_name('slide-reachability.js').read_text()
 async def no_overflow(page):
-    # Slides marked dense (full source lists, transfer case, second question) scroll vertically inside the stage by design.
-    return await page.evaluate("""()=>{const m=document.getElementById('chapter-main'),f=document.querySelector('.footerbar')?.getBoundingClientRect();if(innerWidth<=1000)return [];const dense=m.classList.contains('dense');return [...m.querySelectorAll('h1,h2,h3,p,button,section,span')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<-2||r.right>innerWidth+2||(!dense&&f&&r.bottom>f.top+3));}).map(e=>e.textContent.trim().slice(0,100));}""")
+    return await page.evaluate(REACHABILITY,'h1,h2,h3,p,button,section,span')
 
 async def check_page(browser,url,ch,mode,out):
     ctx=await browser.new_context(viewport={'width':1440,'height':900},offline=mode=='offline')
@@ -88,7 +88,8 @@ async def check_page(browser,url,ch,mode,out):
             assert await page.locator('.case-thread').count()==1,(ch,s['id'])
             text=await page.locator('.case-thread').inner_text()
             assert 'CASE THREAD' in text,(ch,s['id'])
-        assert not await no_overflow(page),(ch,s['id'])
+        issues=await no_overflow(page)
+        assert not issues,(ch,s['id'],issues)
 
     # The ending is unmistakable and tells the learner exactly what remains.
     await page.evaluate('iscarb.go(19)')
