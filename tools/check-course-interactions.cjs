@@ -3,8 +3,20 @@ const root=path.resolve(__dirname,'..');
 function load(name,query='',opts={}){const html=fs.readFileSync(path.join(root,name),'utf8');const errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));const dom=new JSDOM(html,{url:'https://adeebnoor.github.io/CPIT/'+name+query,runScripts:'dangerously',virtualConsole:vc,beforeParse(w){if(opts.blockStorage)Object.defineProperty(w,'localStorage',{get(){throw new Error('blocked')}});if(opts.blockSession)Object.defineProperty(w,'sessionStorage',{get(){throw new Error('blocked')}});w.fetch=opts.fetch||(()=>{throw Error('Unexpected network')});}});dom.window.eval(fs.readFileSync(path.join(root,'course-shell.js'),'utf8'));dom.window.eval(fs.readFileSync(path.join(root,'iscarb-hub.js'),'utf8'));return {dom,w:dom.window,d:dom.window.document,errors}}
 (async()=>{
  for(const name of ['iscarb.html','student-guide.html','course-resources.html','fbr-submission.html']){const x=load(name);assert.equal(x.errors.length,0,name+' runtime');assert.equal(x.d.querySelectorAll('h1').length,1);assert.equal(x.d.documentElement.dataset.theme,'light');x.d.getElementById('themeBtn').click();assert.equal(x.d.documentElement.dataset.theme,'dark');assert.equal(x.w.localStorage.getItem('iscarb-theme'),'dark');x.d.getElementById('themeBtn').click();assert.equal(x.d.documentElement.dataset.theme,'light');x.dom.window.close();console.log('PASS '+name+' headings, theme and script initialization')}
- const h=load('iscarb.html');assert.equal(h.d.querySelectorAll('.lesson').length,10);assert.equal(h.d.querySelector('.lesson .btn').getAttribute('href'),'lectures/iscarb/Ch10-Dependable-Systems.html#TITLE');h.d.querySelector('.review-check[data-review-chapter="10"]').click();assert.equal(h.w.localStorage.getItem('iscarb-ch10-reviewed'),'1');assert.match(h.d.querySelector('.lesson .review-status').textContent,/Marked/);h.dom.window.close();
- const block=load('iscarb.html','',{blockStorage:true});block.d.querySelector('.review-check[data-review-chapter="10"]').click();assert.match(block.d.querySelector('.lesson .review-status').textContent,/unavailable/);assert.equal(block.errors.length,0);block.dom.window.close();console.log('PASS review tracking and blocked storage');
+ const h=load('iscarb.html');assert.equal(h.d.querySelectorAll('.lesson').length,10);assert.equal(h.d.querySelector('.lesson .btn').getAttribute('href'),'lectures/iscarb/Ch10-Dependable-Systems.html#TITLE');const check=h.d.querySelector('.review-check[data-review-chapter="10"]');
+ const key='iscarb:classroom:ch10:v3',mark='iscarb-ch10-reviewed';
+ assert(check.disabled);check.click();assert.equal(h.w.localStorage.getItem(mark),null);
+ for(const value of ['{',JSON.stringify({state:{fields:{gate_solved:'0'}}}),JSON.stringify({state:{fields:{gate_solved:'1'}}})]){
+   h.w.localStorage.setItem(key,value);h.w.dispatchEvent(new h.w.StorageEvent('storage',{key}));
+   assert.equal(check.disabled,!value.includes('"1"'));
+ }
+ check.click();assert.equal(h.w.localStorage.getItem(mark),'1');
+ assert.match(h.d.querySelector('.lesson .review-status').textContent,/Marked/);
+ assert.equal(h.d.getElementById('courseProgress').textContent,'1 / 9');
+ h.w.localStorage.removeItem(key);h.w.dispatchEvent(new h.w.Event('focus'));
+ assert(check.disabled&&!check.checked);assert.equal(h.d.getElementById('courseProgress').textContent,'0 / 9');
+ assert.equal(h.w.localStorage.getItem(mark),'1');h.dom.window.close();
+ const block=load('iscarb.html','',{blockStorage:true});assert(block.d.querySelector('.review-check').disabled);assert.match(block.d.querySelector('.lesson .review-status').textContent,/unavailable/);assert.equal(block.errors.length,0);block.dom.window.close();console.log('PASS transfer prerequisite, review tracking, storage sync and blocked storage');
  for(const q of ['?chapter=99&type=lecture','']){const x=load('download.html',q);assert.equal(x.d.getElementById('download-panel').hidden,true);assert.equal(x.d.getElementById('unavailable').hidden,false);x.dom.window.close()};console.log('PASS withdrawn download routes');
  const ad=load('download.html','?chapter=10&type=assignment');assert.equal(ad.d.getElementById('download-panel').hidden,true);assert.equal(ad.d.querySelector('#unavailable a').getAttribute('href'),'fbr-submission.html?chapter=10');ad.dom.window.close();
  const invalid=load('fbr-submission.html','?chapter=99');assert.equal(invalid.d.getElementById('entry').hidden,true);assert.equal(invalid.d.getElementById('withdrawn').hidden,false);invalid.dom.window.close();

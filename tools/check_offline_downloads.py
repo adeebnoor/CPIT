@@ -65,9 +65,14 @@ async def offline_check(browser, archive, chapter, folder):
             await page.locator('[data-full]').click()
             assert await page.locator('#modal-body').inner_text()
             await page.locator('#modal-close').click()
-            await page.locator('[data-answer]').click()
+            reveal = page.locator('[data-answer]')
+            field = await reveal.get_attribute('data-commit-for')
+            assert field and await reveal.is_disabled(), (chapter, slide['id'], 'premature reveal')
+            await page.locator(f'[data-commit="{field}"]').fill('QA: I would verify the specific condition before generalizing.')
+            assert await reveal.is_enabled()
+            await reveal.click()
             if await page.locator('#modal').is_hidden():
-                inline = page.locator('#chapter-main .inline-answer')
+                inline = page.locator('#chapter-main .inline-answer:visible')
                 assert await inline.count() == 1 and await inline.is_visible()
                 assert (await inline.inner_text()).strip()
             else:
