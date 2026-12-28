@@ -141,11 +141,11 @@ def build_guide():
 # ---- iscarb.html: course at a glance and the current update -------------------------------------
 GLANCE_MARK = '<!-- study-aids:glance -->'
 CHAPTERS = [  # chapter, title, CLOs, assignment, examinations
-    ('10', 'Dependable Systems', '1, 2', 'Assignment 1', 'Midterm · final'),
-    ('11', 'Reliability Engineering', '1, 2, 3', 'Assignment 2', 'Midterm · final'),
-    ('12', 'Safety Engineering', '4, 11', 'Assignment 3', 'Midterm · final'),
-    ('13', 'Security Engineering', '2, 5, 11', 'Assignment 4', 'Midterm · final'),
-    ('14', 'Resilience Engineering', '6, 11', 'Assignment 5', 'Midterm · final'),
+    ('10', 'Dependable Systems', '1, 2', 'Assignment 1', 'Midterm'),
+    ('11', 'Reliability Engineering', '1, 2, 3', 'Assignment 2', 'Midterm'),
+    ('12', 'Safety Engineering', '4, 11', 'Assignment 3', 'Midterm'),
+    ('13', 'Security Engineering', '2, 5, 11', 'Assignment 4', 'Midterm'),
+    ('14', 'Resilience Engineering', '6, 11', 'Assignment 5', 'Midterm'),
     ('15', 'Software Reuse', '7, 11', 'Assignment 6', 'Final'),
     ('16', 'Component-based Software Engineering', '8, 11', 'Assignment 7', 'Final'),
     ('17', 'Distributed Software Engineering', '9, 11', 'Assignment 8', 'Final'),
@@ -155,19 +155,17 @@ CHAPTERS = [  # chapter, title, CLOs, assignment, examinations
 
 def glance():
     rows = ''.join(f'<tr><td>{c}</td><td>{E(t)}</td><td>{l}</td><td>{a}</td><td>{x}</td></tr>' for c, t, l, a, x in CHAPTERS)
-    rows += ('<tr><td>—</td><td><a href="code-coverage.html">Test cases and code coverage</a></td><td>11</td>'
+    rows += ('<tr><td>8</td><td><a href="code-coverage.html">Software testing and code coverage</a></td><td>11</td>'
              '<td>Coverage step, Assignments 3–9</td><td>Final</td></tr>')
     return (GLANCE_MARK + '<section class="glance" id="at-a-glance" aria-labelledby="glance-title" style="padding-top:24px">'
-            '<p class="ey">Course at a glance</p><h2 id="glance-title">What each chapter is assessed by</h2>'
+            '<p class="ey">Course at a glance</p><h2 id="glance-title">Assessment by chapter for IT1</h2><p id="it1-final-scope"><strong>IT1 final exam, 28 December 2026 (120 minutes, 30 marks).</strong> The exam covers Chapters 15, 16, 17 and 20, plus only the material taught on software testing and code coverage from Chapter 8. Chapters 10–14 are excluded.</p><p lang="ar" dir="rtl"><strong>الاختبار النهائي لشعبة <bdi dir="ltr">IT1</bdi> يوم 28 ديسمبر 2026 (120 دقيقة، 30 درجة).</strong> يشمل الاختبار الفصول 15 و16 و17 و20، ومن الفصل الثامن فقط ما درسناه عن اختبار البرمجيات وتغطية الشيفرة. الفصول من 10 إلى 14 غير داخلة في الاختبار.</p>'
             '<div class="table-scroll"><table><thead><tr><th scope="col">Ch.</th><th scope="col">Chapter</th>'
             '<th scope="col">Course outcomes (CLO)</th><th scope="col">Assignment</th><th scope="col">Examinations</th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>'
             '<p>Grade: assignments 30, midterm examination 30, final examination 30, participation 10 '
-            '(<a href="assignment-example.html#grading">how the course is graded</a>). The final examination covers the whole course, '
-            'including test cases and code coverage (CLO 11). The outcomes are listed in the <a href="course-specification.html#spec-b">course '
+            '(<a href="assignment-example.html#grading">how the course is graded</a>). The outcomes are listed in the <a href="course-specification.html#spec-b">course '
             'specification</a>. In the revised IT program plan, this course is <b>IT 456 Dependable Systems</b>.</p>'
-            '<p lang="ar" dir="rtl">الدرجة: الواجبات 30، والاختبار النصفي 30، والاختبار النهائي 30، والمشاركة 10. الاختبار النهائي يشمل المقرر كله، '
-            'ومنه حالات الاختبار وتغطية الشيفرة (<a href="code-coverage.html">دليل المراجعة</a>). ويقابل هذا المقرر في الخطة المحدثة المقرر IT 456.</p>'
+            '<p lang="ar" dir="rtl">الدرجة: الواجبات 30، والاختبار النصفي 30، والاختبار النهائي 30، والمشاركة 10. <a href="code-coverage.html">دليل مراجعة حالات الاختبار وتغطية الشيفرة</a>. ويقابل هذا المقرر في الخطة المحدثة المقرر IT 456.</p>'
             '</section>')
 
 

@@ -91,7 +91,7 @@ CONTENT = [  # (topic, weeks, number of weeks, chapter, assessment)
 ]
 ASSESS = [('Assignments 1–9 (written analysis and, from Assignment 3, a Python build)', 'After each chapter, weeks 2–14', 30),
           ('Midterm examination (written test), Chapters 10–14', 'After Chapter 14 (20 October 2026)', 30),
-          ('Final examination (written test), the whole course', 'Final examination period', 30),
+          ('Written final examination (CLOs 7–11). The exam covers Chapters 15, 16, 17 and 20, plus software testing and code coverage from Chapter 8.', 'Final examination period (120 minutes)', 30),
           ('Participation (preparation, in-class activities and questions; an optional flipped-lecture presentation counts for up to 3 of the 10 marks)', 'Weeks 1–15', 10)]
 
 # ---- D.1 · Use of Generative AI: FCIT Generative AI Policy Guide for Course Syllabus, Option C (Mixed Approach) ----
@@ -134,8 +134,8 @@ AI_LEVELS = [  # (assessment, AI level, what is permitted, acknowledgment)
      'One line at the end of the draft (guide appendix, Options 2 and 3), or “No AI used.”'),
 ]
 MATRIX_COLS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'Midterm', 'Final']
-MATRIX = {1: {'A1', 'A2', 'Midterm', 'Final'}, 2: {'A1', 'A2', 'A4', 'Midterm', 'Final'}, 3: {'A2', 'Midterm', 'Final'},
-          4: {'A3', 'Midterm', 'Final'}, 5: {'A4', 'Midterm', 'Final'}, 6: {'A5', 'Midterm', 'Final'},
+MATRIX = {1: {'A1', 'A2', 'Midterm'}, 2: {'A1', 'A2', 'A4', 'Midterm'}, 3: {'A2', 'Midterm'},
+          4: {'A3', 'Midterm'}, 5: {'A4', 'Midterm'}, 6: {'A5', 'Midterm'},
           7: {'A6', 'Final'}, 8: {'A7', 'Final'}, 9: {'A8', 'Final'}, 10: {'A9', 'Final'},
           11: {'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'Final'}}
 
@@ -248,6 +248,7 @@ def build_page():
 {table(['No', 'Topic', 'Weeks', 'Contact hours', 'On the website', 'Assessed in'], content_rows)}
 <h3 class="spec-sub" id="spec-d">D · Student assessment activities, Fall 2026</h3>
 {table(['No', 'Assessment activity', 'Timing', 'Weight'], assess_rows)}
+<p lang="ar" dir="rtl">مدة <b>الاختبار النهائي</b> ساعتان (120 دقيقة)، ويُحتسب من 30 درجة. يقتصر الاختبار على الفصول 15 و16 و17 و20، إضافة إلى اختبار البرمجيات وتغطية الشيفرة من الفصل الثامن. ويقيس مخرجات التعلّم من 7 إلى 11.</p>
 <p>How assignment points are converted to marks is explained in <a href="assignment-example.html#grading">How the course is graded</a>.</p>
 <h3 class="spec-sub" id="ai-policy">D.1 · Use of Generative AI <span class="vs-ar-t" lang="ar" dir="rtl">استخدام الذكاء الاصطناعي التوليدي</span></h3>
 <p>The course follows the <b>{AI_GUIDE}</b> of the Faculty of Computing and Information Technology and adopts its <b>Option C, Mixed Approach</b>, which the guide recommends when assessments have different learning outcomes or different levels of permitted AI use. Syllabus statement:</p>
